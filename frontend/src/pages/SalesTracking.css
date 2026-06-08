@@ -1,0 +1,92 @@
+.tracking-layout { display: flex; flex-direction: column; gap: 24px; }
+
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+@media (max-width: 800px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+.kpi-card {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-value { font-size: 28px; font-weight: 700; line-height: 1.1; margin-bottom: 4px; }
+.kpi-label { font-size: 13px; color: var(--gray-500); font-weight: 500; }
+.kpi-sub   { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+
+.tracking-body {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) { .tracking-body { grid-template-columns: 1fr; } }
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.items-title { font-size: 14px; font-weight: 600; color: var(--gray-700); }
+
+.filter-tabs { display: flex; gap: 4px; }
+.filter-tab {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  background: var(--gray-100);
+  color: var(--gray-500);
+  border: 1px solid var(--gray-200);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+.filter-tab:hover:not(.active) { background: var(--gray-200); }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--gray-400);
+  font-size: 13px;
+}
+
+/* Audit log */
+.audit-list { list-style: none; display: flex; flex-direction: column; gap: 0; }
+.audit-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 13px;
+}
+.audit-entry:last-child { border-bottom: none; }
+.audit-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.audit-success .audit-dot { background: var(--green); }
+.audit-info    .audit-dot { background: var(--blue-mid); }
+
+.audit-msg  { color: var(--gray-700); line-height: 1.4; }
+.audit-time { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+.refresh-note {
+  font-size: 11px;
+  color: var(--gray-400);
+  text-align: right;
+  margin-top: 12px;
+}

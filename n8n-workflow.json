@@ -1,0 +1,128 @@
+{
+  "name": "AutoQuote & Sales Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autoquote-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-input",
+      "name": "Webhook — Recibe requerimiento",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "notes": "Punto de entrada: recibe texto de operario vía POST /webhook/autoquote-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/quotes/analyze",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "text", "value": "={{ $json.body.text }}" },
+            { "name": "cliente_override", "value": "={{ $json.body.cliente }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "call-backend-analyze",
+      "name": "Llama al Backend — Analiza con Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.quote.requiere_revision }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "check-revision",
+      "name": "¿Requiere revisión humana?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300],
+      "notes": "Si hay ítems ambiguos (confidence < 0.8), va al path de notificación"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"requires_review\", \"quote_id\": $('call-backend-analyze').item.json.quote.id, \"message\": \"El presupuesto tiene ítems que requieren revisión humana. Ingresá al dashboard para completarlos.\", \"dashboard_url\": \"http://localhost:5173/presupuesto/\" + $('call-backend-analyze').item.json.quote.id } }}"
+      },
+      "id": "respond-review",
+      "name": "Responde: Necesita revisión",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"ready\", \"quote_id\": $('call-backend-analyze').item.json.quote.id, \"total\": $('call-backend-analyze').item.json.quote.total, \"cliente\": $('call-backend-analyze').item.json.quote.cliente, \"dashboard_url\": \"http://localhost:5173/presupuesto/\" + $('call-backend-analyze').item.json.quote.id, \"message\": \"Presupuesto listo para revisión y aprobación\" } }}"
+      },
+      "id": "respond-ready",
+      "name": "Responde: Listo para aprobar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 400]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "mode": "id", "value": "={{ $env.GOOGLE_SHEETS_ID }}" },
+        "sheetName": "auditoria_calculos",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now }}",
+            "usuario": "n8n-webhook",
+            "cliente": "={{ $('call-backend-analyze').item.json.quote.cliente }}",
+            "presupuesto_id": "={{ $('call-backend-analyze').item.json.quote.id }}",
+            "accion": "CREADO_VIA_WEBHOOK",
+            "total": "={{ $('call-backend-analyze').item.json.quote.total }}"
+          }
+        }
+      },
+      "id": "log-sheets",
+      "name": "Registra en Google Sheets — Auditoría",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [720, 520],
+      "notes": "Siempre registra la creación del presupuesto en la hoja de auditoría"
+    }
+  ],
+  "connections": {
+    "Webhook — Recibe requerimiento": {
+      "main": [[{ "node": "Llama al Backend — Analiza con Gemini", "type": "main", "index": 0 }]]
+    },
+    "Llama al Backend — Analiza con Gemini": {
+      "main": [
+        [{ "node": "¿Requiere revisión humana?", "type": "main", "index": 0 }],
+        [{ "node": "Registra en Google Sheets — Auditoría", "type": "main", "index": 0 }]
+      ]
+    },
+    "¿Requiere revisión humana?": {
+      "main": [
+        [{ "node": "Responde: Necesita revisión", "type": "main", "index": 0 }],
+        [{ "node": "Responde: Listo para aprobar", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "autoquote-mvp"
+  }
+}
